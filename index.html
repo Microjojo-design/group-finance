@@ -324,6 +324,17 @@ body{font-family:'Noto Sans TC',sans-serif;background:var(--bg);color:var(--txt)
 .bgw{--vw:#BA693D;--vw-gold:#D6B474;--vw-dk:#3D1F01;--vw-bg:#FEECD2}
 .bgw .bgk::after{background:#BA693D}
 .bgnote{font-size:12px;color:#7A5A3E;background:#FEECD2;border:1px solid #EAD3B0;border-radius:8px;padding:8px 12px;margin-bottom:14px}
+.pymut{color:var(--txt3);font-size:11px}
+.pyhint{font-size:11px;color:var(--txt3);margin-top:8px;line-height:1.6}
+.pytbl td{vertical-align:top}
+.pytbl{min-width:640px}
+.pyst{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;background:var(--sur2);color:var(--txt2)}
+.pyod{background:#fee2e2;color:#b91c1c;font-weight:700}.pywk{background:#fef3c7;color:#92400e}.pyok{background:#dcfce7;color:#166534}.pycx{color:var(--txt3)}
+tr.pydone td{opacity:.7}
+.pymatch{margin-top:5px;font-size:12px;background:#ecfeff;border:1px solid #a5f3fc;border-radius:7px;padding:5px 8px;color:#155e75}
+.pymatch span{display:inline-flex;align-items:center;gap:5px;margin-right:8px}
+.pylk{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid var(--bdr);border-radius:8px;margin-bottom:6px;cursor:pointer;font-size:13px}
+.pylk:hover{border-color:var(--acc);background:var(--sur2)}
 .bgbtn{background:#BA693D;border-color:#BA693D;color:#fff;font-weight:700}
 .bgbtn:hover{background:#9c5631;color:#fff;border-color:#9c5631}
 .bgbtn:disabled{opacity:.45;cursor:not-allowed}
@@ -624,6 +635,7 @@ span.bgst-ok{background:#f0fdfa}span.bgst-plan{background:#fffbeb}span.bgst-canc
       <div class="ni" onclick="showPage('rangequery',this)"><span class="nic">🔍</span>區間統計查詢</div>
       <div class="ni" id="nav-gsrepair" style="display:none" onclick="showPage('gsrepair',this)"><span class="nic">🔧</span>維修材料費比較</div>
       <div class="ni" id="nav-budget" style="display:none" onclick="showPage('budget',this)"><span class="nic">🎯</span>年度預算</div>
+      <div class="ni" id="nav-pay" style="display:none" onclick="showPage('pay',this)"><span class="nic">💸</span>待付款 <span id="payBadge" style="display:none;background:#e11d48;color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:9px;margin-left:4px">0</span></div>
       <div class="nav-s">管理</div>
       <div class="ni" id="nav-approval" onclick="showPage('approval',this)"><span class="nic">✅</span>核簽管理 <span id="pendingBadge" style="display:none;background:#e11d48;color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:9px;margin-left:4px">0</span></div>
       <div class="ni" id="nav-monthreport" onclick="showPage('monthreport',this)"><span class="nic">📝</span>一鍵月報</div>
@@ -734,6 +746,20 @@ span.bgst-ok{background:#f0fdfa}span.bgst-plan{background:#fffbeb}span.bgst-canc
       <div id="bgBody"><div class="empty">載入中…</div></div>
     </div>
 
+    <div id="page-pay" class="page">
+      <div class="topbar">
+        <div><div class="pt">💸 待付款</div><div class="ps">蒔心田生醫 · 已確定要付的款，付完一鍵記帳</div></div>
+        <div class="tbr">
+          <div class="vts" id="payTabs">
+            <button class="vt active" data-v="todo" onclick="paySetFilter('todo')">待付</button>
+            <button class="vt" data-v="paid" onclick="paySetFilter('paid')">已付／取消</button>
+            <button class="vt" data-v="all" onclick="paySetFilter('all')">全部</button>
+          </div>
+          <button class="btn bp" onclick="payOpenEdit(null)">＋ 新增待付款</button>
+        </div>
+      </div>
+      <div id="payBody"><div class="empty">載入中…</div></div>
+    </div>
     <div id="page-gsrepair" class="page">
       <div class="topbar">
         <div><div class="pt">維修材料費比較</div><div class="ps">小客車／大重機 逐月與年度比較（民國110/06 起）</div></div>
@@ -1421,6 +1447,40 @@ span.bgst-ok{background:#f0fdfa}span.bgst-plan{background:#fffbeb}span.bgst-canc
       </div>
     </div>
     <div class="mft"><button class="btn" onclick="closeTxMo()">取消</button><button class="btn bp" id="m-sub" onclick="submitTxMo()">新增</button></div>
+  </div>
+</div>
+
+<!-- ─ MODAL: 待付款（v3.36）─ -->
+<div class="mo" id="pyMo">
+  <div class="mbox">
+    <div class="mhd"><h2 id="pyMoTitle">新增待付款</h2><button class="mclose" onclick="payCloseEdit()">✕</button></div>
+    <div class="fr2">
+      <div class="fg"><label>預計付款日 <span style="color:var(--exp)">*</span></label><input type="date" id="py-due"></div>
+      <div class="fg"><label>金額（元）<span style="color:var(--exp)">*</span></label><input type="number" id="py-amt" min="1" placeholder="0"></div>
+    </div>
+    <div class="fg"><label>付給誰 <span style="color:var(--exp)">*</span></label><input type="text" id="py-payee" placeholder="例：偉利、台美檢驗"></div>
+    <div class="fg"><label>項目 <span style="color:var(--exp)">*</span></label><input type="text" id="py-title" placeholder="例：12 月 SEO 維護費"></div>
+    <div class="fg"><label>記帳類別</label><select id="py-cat"></select></div>
+    <div class="fr2">
+      <div class="fg"><label>重複</label><select id="py-rep" onchange="payRepSync()"><option value="none">不重複</option><option value="month">每月</option><option value="quarter">每季</option><option value="year">每年</option></select></div>
+      <div class="fg" id="py-until-wrap"><label>重複到（空白＝一直重複）</label><input type="date" id="py-until"></div>
+    </div>
+    <div class="fg"><label>備註</label><textarea id="py-note" placeholder="選填，例：匯款帳號、合約期間"></textarea></div>
+    <div class="mft" style="flex-wrap:wrap">
+      <button class="btn" id="py-del" style="color:var(--exp)" onclick="payDelete()">刪除</button>
+      <button class="btn" id="py-skip" onclick="paySkip()">取消這筆</button>
+      <button class="btn" onclick="payCloseEdit()">關閉</button>
+      <button class="btn bp" onclick="paySave()">儲存</button>
+    </div>
+  </div>
+</div>
+<div class="mo" id="pyLinkMo">
+  <div class="mbox">
+    <div class="mhd"><h2>對應到已有的記帳</h2><button class="mclose" onclick="document.getElementById('pyLinkMo').classList.remove('open')">✕</button></div>
+    <div id="pyLinkInfo" style="background:var(--sur2);border-radius:8px;padding:8px 12px;font-size:13px;margin-bottom:10px"></div>
+    <div class="fg"><input type="text" id="pyLinkQ" placeholder="搜尋名稱、對象、金額" oninput="payLinkList()"></div>
+    <div id="pyLinkList" style="max-height:52vh;overflow-y:auto"></div>
+    <div class="pyhint">列出付款日前後 60 天的支出記帳，金額相同的排前面（綠字）。點一筆就會標記已付並連到那筆記帳。</div>
   </div>
 </div>
 
@@ -2385,6 +2445,8 @@ function applyCoTheme(){
   if(_gsr) _gsr.style.display = activeCo==='gaoshu' ? '' : 'none';
   const _bgn=document.getElementById('nav-budget');
   if(_bgn) _bgn.style.display = bgCanSee() ? '' : 'none';
+  paySyncNav();
+  if(payCanSee() && document.getElementById('page-pay')?.classList.contains('active')) renderPay(false);
   if(!bgCanSee() && document.getElementById('page-budget')?.classList.contains('active')){
     showPage('dashboard', document.querySelector('.ni'));
   } else if(bgCanSee() && document.getElementById('page-budget')?.classList.contains('active')){ _bg.cfg=null; renderBudget(); }
@@ -2439,6 +2501,7 @@ function showPage(name,el){
   if(name==='monthreport') renderMonthReport();
   if(name==='catmgmt') renderCatMgmt();
   if(name==='budget'){ initBudgetPage(); renderBudget(); }
+  if(name==='pay') renderPay();
 }
 
 function changeMonth(d){
@@ -3506,6 +3569,7 @@ function catSugConfirm(k){
 document.getElementById('m-date').value=today();
 function openTxMo(t='income'){
   _moAttFiles=[];
+  _payLink=null; { const h=document.querySelector('#txMo .mhd h2'); if(h) h.textContent='新增記錄'; }
   setMoType(t);
   const d=document.getElementById('m-date').value||today();
   document.getElementById('m-docno').textContent=generateDocNo(d);
@@ -3521,6 +3585,7 @@ function openTxMo(t='income'){
 }
 function closeTxMo(){
   _moAttFiles=[];
+  _payLink=null;
   renderMoAttList();
   document.getElementById('txMo').classList.remove('open');
 }
@@ -3547,6 +3612,7 @@ async function submitTxMo(){
   const subBtn=document.getElementById('m-sub');
   if(subBtn){ subBtn.disabled=true; subBtn.textContent='送出中…'; }
   _txMoSubmitting=true;
+  const _pl=_payLink;   // v3.36 從待付款「付款並記帳」開的視窗
   try{
     const amt=parseFloat(document.getElementById('m-amt').value);
     const cat=document.getElementById('m-cat').value;
@@ -3571,6 +3637,7 @@ async function submitTxMo(){
     const inserted=await insertRecWithDocNo(newRec,activeCo);
     const realId=inserted[0].id;
     getRecs(activeCo).push({...newRec,id:realId,localId:realId});
+    if(_pl && activeCo==='shixin') payAfterRecord(_pl, realId, date);
     document.getElementById('m-amt').value='';
     document.getElementById('m-note').value='';
     document.getElementById('m-title').value='';
@@ -9725,6 +9792,213 @@ function bgStaffItemsHTML(D){
     <thead><tr><th>類別／細項</th><th>狀態</th><th>負責人</th><th class="r">全年預估</th><th class="r">已花費</th><th class="r">使用率</th><th></th></tr></thead><tbody>${body}</tbody></table></div>
     <div style="font-size:11px;color:var(--txt3);margin-top:8px">「規劃中」＝還在討論、未定案。已花費＝今年該類別的記帳，依標題、對象、備註的關鍵字對到細項。細項由主管在預算設定維護，此頁僅供檢視。</div></div>`;
 }
+
+
+// ═══════════════════════════════════════════
+// v3.36 待付款清單（蒔心田；只有 Mark、Debbie）。表 payables、RPC payable_settle（supabase/payables_v336.sql）
+// 付款流程：按「付款並記帳」→ 開新增記錄視窗（帶好類別/名稱/對象/金額）→ 送出後自動把這筆標已付並連到記帳。
+// 重複項目一次只存「下一期」一筆；結清（已付/略過）時 DB 自動產生再下一期。月份彙總會把重複項目往後推估。
+// ═══════════════════════════════════════════
+const PAY_COS = ['shixin'];
+const PAY_EMAILS = ['mark01025168@gmail.com','debbieju2002@gmail.com'];
+const PAY_REPEAT = { none:'不重複', month:'每月', quarter:'每季', year:'每年' };
+let _pay = { rows:null, loading:false, filter:'todo', budget:{}, editId:null, linkId:null, delArm:null };
+let _payLink = null;   // 正在「付款並記帳」的待付款 id
+
+function payCanSee(){ return !!currentUser && PAY_EMAILS.includes((currentUser.email||'').toLowerCase()) && PAY_COS.includes(activeCo); }
+function payToday(){ const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function payAddDays(s,n){ const d=new Date(s+'T00:00:00'); d.setDate(d.getDate()+n); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function payDays(a,b){ return Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/864e5); }
+function payNextDue(s,rep){ const [y,m,d]=s.split('-').map(Number), k=rep==='month'?1:rep==='quarter'?3:12;
+  const t=new Date(y,m-1+k,1), last=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();   // 與 PG 相同：月底日超出時取該月最後一天
+  return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(Math.min(d,last)).padStart(2,'0')}`; }
+const payFmt = n => Math.round(+n||0).toLocaleString('zh-TW');
+
+function paySyncNav(){
+  const el=document.getElementById('nav-pay'); if(!el) return;
+  const ok=payCanSee(); el.style.display=ok?'':'none';
+  if(!ok && document.getElementById('page-pay')?.classList.contains('active')) showPage('dashboard',document.querySelector('.ni'));
+  if(ok && !_pay.rows && !_pay.loading) payLoad().then(payBadge).catch(()=>{});
+}
+function payBadge(){
+  const b=document.getElementById('payBadge'); if(!b||!_pay.rows) return;
+  const lim=payAddDays(payToday(),7), n=_pay.rows.filter(r=>r.status==='todo'&&r.due<=lim).length;
+  b.style.display=n?'inline':'none'; b.textContent=n;
+}
+async function payLoad(){
+  _pay.loading=true;
+  try{ _pay.rows=await sbFetch('payables?co=eq.shixin&order=due.asc,created_at.asc&limit=2000'); }
+  finally{ _pay.loading=false; }
+}
+async function payLoadBudget(years){
+  for(const y of years){ if(_pay.budget[y]!==undefined) continue;
+    try{ const D=await sbFetch('rpc/budget_view','POST',{p_co:'shixin',p_year:y});
+      const mo=Array(12).fill(0); (D?.plan?.lines||[]).filter(l=>l.kind==='expense').forEach(l=>(l.months||[]).forEach((v,k)=>mo[k]+=(+v||0)));
+      _pay.budget[y]=D?.plan?mo:null; }
+    catch(e){ _pay.budget[y]=null; } }
+}
+async function renderPay(refetch=true){
+  const box=document.getElementById('payBody'); if(!box) return;
+  if(!payCanSee()){ box.innerHTML='<div class="empty">此頁只開放蒔心田，且限總經理與 Debbie 使用</div>'; return; }
+  document.querySelectorAll('#payTabs .vt').forEach(b=>b.classList.toggle('active',b.dataset.v===_pay.filter));
+  if(refetch||!_pay.rows){
+    if(!_pay.rows) box.innerHTML='<div class="empty">載入中…</div>';
+    try{ await payLoad(); }catch(e){ console.error(e); box.innerHTML=`<div class="empty">讀取失敗：${esc(String(e.message||e).slice(0,120))}</div>`; return; }
+  }
+  const t=payToday(), ym0=t.slice(0,7), months=[];
+  for(let i=0;i<6;i++){ const d=new Date(+ym0.slice(0,4),+ym0.slice(5,7)-1+i,1); months.push(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`); }
+  await payLoadBudget([...new Set(months.map(m=>+m.slice(0,4)))]);
+  payBadge(); box.innerHTML=payHTML(t,months);
+}
+function payHTML(t,months){
+  const rows=_pay.rows||[], todo=rows.filter(r=>r.status==='todo');
+  const horizon=months[months.length-1]+'-31';
+  // 月份彙總：待付（含重複項目推估）、已付
+  const sum={}; months.forEach(m=>sum[m]={todo:0,est:0,paid:0,n:0});
+  todo.forEach(r=>{ let d=r.due, first=true, guard=0;
+    while(d<=horizon && guard++<40){ const m=d.slice(0,7);
+      if(sum[m]){ if(first){ sum[m].todo+=+r.amount; sum[m].n++; } else sum[m].est+=+r.amount; }
+      if(r.repeat==='none') break; d=payNextDue(d,r.repeat); first=false; if(r.repeat_until&&d>r.repeat_until) break; } });
+  rows.filter(r=>r.status==='paid').forEach(r=>{ const m=(r.paid_date||r.due).slice(0,7); if(sum[m]) sum[m].paid+=+r.amount; });
+  const overdue=todo.filter(r=>r.due<t), week=todo.filter(r=>r.due>=t&&r.due<=payAddDays(t,7));
+  const s=a=>a.reduce((x,r)=>x+(+r.amount),0);
+  const curM=months[0], nxtM=months[1];
+  const kpi=`<div class="kg">
+    <div class="kc ke"><div class="kl">逾期未付</div><div class="kv">${payFmt(s(overdue))}</div><div class="kch">${overdue.length} 筆</div></div>
+    <div class="kc kp"><div class="kl">7 天內要付</div><div class="kv">${payFmt(s(week))}</div><div class="kch">${week.length} 筆</div></div>
+    <div class="kc kn"><div class="kl">本月還要付（${+curM.slice(5)} 月）</div><div class="kv">${payFmt(sum[curM].todo+sum[curM].est+s(overdue))}</div><div class="kch">含逾期；本月已付 ${payFmt(sum[curM].paid)}</div></div>
+    <div class="kc kn"><div class="kl">下個月要付（${+nxtM.slice(5)} 月）</div><div class="kv">${payFmt(sum[nxtM].todo+sum[nxtM].est)}</div><div class="kch">${sum[nxtM].est?'含重複項目推估':'已排定'}</div></div>
+  </div>`;
+  const mrows=months.map(m=>{ const S=sum[m], y=+m.slice(0,4), b=_pay.budget[y], bud=b?b[+m.slice(5)-1]:null, tot=S.todo+S.est+S.paid;
+    return `<tr><td>${y} 年 ${+m.slice(5)} 月</td><td class="r">${payFmt(S.todo)}${S.n?` <span class="pymut">(${S.n} 筆)</span>`:''}</td>
+      <td class="r">${S.est?payFmt(S.est):'—'}</td><td class="r">${S.paid?payFmt(S.paid):'—'}</td>
+      <td class="r"><b>${payFmt(tot)}</b></td><td class="r">${bud==null?'<span class="pymut">尚無預算</span>':payFmt(bud)+` <span class="pymut">(${bud?Math.round(tot/bud*100):0}%)</span>`}</td></tr>`; }).join('');
+  const msum=`<div class="card mb16"><div class="chd"><div class="ct">未來 6 個月</div></div><div style="overflow-x:auto"><table class="tbl pytbl">
+    <thead><tr><th>月份</th><th class="r">已排定待付</th><th class="r">重複項目推估</th><th class="r">已付</th><th class="r">合計</th><th class="r">當月支出預算</th></tr></thead><tbody>${mrows}</tbody></table></div>
+    <div class="pyhint">重複項目只會先排出下一期，之後的月份是依「每月／每季／每年」推估。當月支出預算＝年度預算所有支出線的當月金額，括號是排定款項佔預算的比例（這張表只列確定要付的款，不是全部支出）。</div></div>`;
+  // 清單
+  let list=_pay.filter==='todo'?todo:_pay.filter==='paid'?rows.filter(r=>r.status!=='todo').sort((a,b)=>(b.paid_date||b.due).localeCompare(a.paid_date||a.due)):rows;
+  const linked=new Set(rows.map(r=>r.record_id).filter(Boolean).map(Number));
+  const body=list.length?list.map(r=>payRowHTML(r,t,linked)).join(''):`<tr><td colspan="6"><div class="empty">${_pay.filter==='todo'?'目前沒有待付款，按右上「＋ 新增待付款」開始':'沒有資料'}</div></td></tr>`;
+  return kpi+msum+`<div class="card"><div class="chd"><div class="ct">${_pay.filter==='todo'?'待付款':_pay.filter==='paid'?'已付／取消':'全部'}（${list.length} 筆）</div></div>
+    <div style="overflow-x:auto"><table class="tbl pytbl"><thead><tr><th>付款日</th><th>付給誰／項目</th><th>類別</th><th class="r">金額</th><th>狀態</th><th></th></tr></thead><tbody>${body}</tbody></table></div></div>`;
+}
+function payMatches(r,linked){
+  // 同金額、付款日前後 20 天內、還沒連到別的待付款的支出記帳 → 可能已經付了
+  return getRecs('shixin').filter(x=>x.type==='expense'&&x.status!=='rejected'&&Math.round(+x.amount)===Math.round(+r.amount)
+    &&x.date&&Math.abs(payDays(r.due,x.date.slice(0,10)))<=20&&!linked.has(Number(x.id))).slice(0,3);
+}
+function payRowHTML(r,t,linked){
+  const id=esc(r.id), d=payDays(t,r.due);
+  let st;
+  if(r.status==='paid') st=`<span class="pyst pyok">已付 ${esc((r.paid_date||'').slice(5).replace('-','/'))}</span>${r.record_id?` <span class="pymut">記帳 #${esc(r.record_id)}</span>`:''}`;
+  else if(r.status==='cancel') st='<span class="pyst pycx">取消／略過</span>';
+  else st=d<0?`<span class="pyst pyod">逾期 ${-d} 天</span>`:d===0?'<span class="pyst pyod">今天</span>':d<=7?`<span class="pyst pywk">${d} 天後</span>`:`<span class="pyst">${d} 天後</span>`;
+  let act='', hint='';
+  if(r.status==='todo'){
+    act=`<button class="btn bsm bp" onclick="payStartPay('${id}')">付款並記帳</button> <button class="btn bsm" onclick="payOpenLink('${id}')">已有記帳</button> <button class="btn bsm" onclick="payOpenEdit('${id}')">編輯</button>`;
+    const m=payMatches(r,linked);
+    if(m.length) hint=`<div class="pymatch">🔎 可能已經付了：${m.map(x=>`<span>${esc(x.date.slice(5,10).replace('-','/'))} ${esc(x.title||x.category)}（${esc(x.counterparty||'')}）<button class="btn bsm" onclick="payLinkTo('${id}',${Number(x.id)},'${esc(x.date.slice(0,10))}')">就是這筆</button></span>`).join(' ')}</div>`;
+  } else act=`<button class="btn bsm" onclick="paySettle('${id}','todo')">改回待付</button>`;
+  return `<tr class="${r.status!=='todo'?'pydone':''}"><td style="white-space:nowrap">${esc(r.due.replace(/-/g,'/'))}${r.repeat!=='none'?`<div class="pymut">🔁 ${PAY_REPEAT[r.repeat]}${r.repeat_until?' 至 '+esc(r.repeat_until.slice(0,7)):''}</div>`:''}</td>
+    <td><b>${esc(r.payee)}</b><div>${esc(r.title)}</div>${r.note?`<div class="pymut">${esc(r.note)}</div>`:''}${hint}</td>
+    <td class="pymut">${esc((r.category||'').replace(/^蒔-/,''))}</td><td class="r" style="white-space:nowrap"><b>${payFmt(r.amount)}</b></td><td style="white-space:nowrap">${st}</td>
+    <td style="white-space:nowrap;text-align:right">${act}</td></tr>`;
+}
+function paySetFilter(f){ _pay.filter=f; renderPay(false); }
+
+// ---- 新增／編輯 ----
+function payOpenEdit(id){
+  const r=id?(_pay.rows||[]).find(x=>x.id===id):null; _pay.editId=r?r.id:null; _pay.delArm=null;
+  document.getElementById('pyMoTitle').textContent=r?'編輯待付款':'新增待付款';
+  const cats=getCats('shixin','expense');
+  document.getElementById('py-cat').innerHTML='<option value="">（付款時再選）</option>'+cats.map(c=>`<option ${r&&r.category===c?'selected':''}>${esc(c)}</option>`).join('');
+  document.getElementById('py-due').value=r?r.due:payToday();
+  document.getElementById('py-payee').value=r?r.payee:'';
+  document.getElementById('py-title').value=r?r.title:'';
+  document.getElementById('py-amt').value=r?Math.round(r.amount):'';
+  document.getElementById('py-rep').value=r?r.repeat:'none';
+  document.getElementById('py-until').value=r&&r.repeat_until?r.repeat_until:'';
+  document.getElementById('py-note').value=r?(r.note||''):'';
+  payRepSync();
+  const del=document.getElementById('py-del'); del.style.display=r&&r.status==='todo'?'':'none'; del.textContent='刪除';
+  const cx=document.getElementById('py-skip'); cx.style.display=r&&r.status==='todo'?'':'none';
+  cx.textContent=r&&r.repeat!=='none'?'略過這一期':'取消這筆';
+  document.getElementById('pyMo').classList.add('open');
+}
+function payRepSync(){ document.getElementById('py-until-wrap').style.display=document.getElementById('py-rep').value==='none'?'none':''; }
+function payCloseEdit(){ document.getElementById('pyMo').classList.remove('open'); _pay.editId=null; }
+let _paySaving=false;
+async function paySave(){
+  if(_paySaving) return;
+  const v=k=>document.getElementById('py-'+k).value.trim();
+  const amt=Math.round(+v('amt')), rec={ due:v('due'), payee:v('payee'), title:v('title'), category:v('cat')||null, amount:amt,
+    repeat:v('rep'), repeat_until:v('rep')==='none'?null:(v('until')||null), note:v('note')||null };
+  if(!rec.due||!rec.payee||!rec.title||!(amt>0)){ toast('請填寫付款日、付給誰、項目與金額',false); return; }
+  if(rec.repeat_until&&rec.repeat_until<rec.due){ toast('重複結束日不能早於付款日',false); return; }
+  _paySaving=true;
+  try{
+    if(_pay.editId) await sbFetch('payables?id=eq.'+encodeURIComponent(_pay.editId),'PATCH',rec);
+    else await sbFetch('payables','POST',[{...rec,co:'shixin',created_by:currentUser.email}]);
+    toast(_pay.editId?'已更新':'已新增待付款'); payCloseEdit(); renderPay(true);
+  }catch(e){ console.error(e); toast(_sbWriteErrMsg(e,'儲存失敗，請重試'),false); }
+  finally{ _paySaving=false; }
+}
+async function payDelete(){
+  const btn=document.getElementById('py-del');
+  if(_pay.delArm!==_pay.editId){ _pay.delArm=_pay.editId; btn.textContent='再按一次確定刪除'; return; }
+  try{ await sbFetch('payables?id=eq.'+encodeURIComponent(_pay.editId),'DELETE',null,'return=minimal'); toast('已刪除'); payCloseEdit(); renderPay(true); }
+  catch(e){ console.error(e); toast('刪除失敗',false); }
+}
+async function paySkip(){ const id=_pay.editId; payCloseEdit(); await paySettle(id,'cancel'); }
+
+// ---- 結清 ----
+async function paySettle(id,status,recordId=null,paidDate=null){
+  try{
+    const res=await sbFetch('rpc/payable_settle','POST',{p_id:id,p_status:status,p_record_id:recordId,p_paid_date:paidDate});
+    toast(status==='paid'?'已標記已付'+(res?.next_due?`，下一期 ${res.next_due.replace(/-/g,'/')} 已排入`:''):status==='cancel'?'已取消'+(res?.next_due?`，下一期 ${res.next_due.replace(/-/g,'/')} 已排入`:''):'已改回待付');
+    await renderPay(true);
+  }catch(e){ console.error(e); toast(_sbWriteErrMsg(e,'更新失敗，請重試'),false); }
+}
+function payLinkTo(id,recId,date){ paySettle(id,'paid',recId,date); }
+function payStartPay(id){
+  const r=(_pay.rows||[]).find(x=>x.id===id); if(!r) return;
+  openTxMo('expense');
+  _payLink=id;
+  const set=(k,v)=>{ const el=document.getElementById(k); if(el) el.value=v; };
+  if(r.category&&getCats('shixin','expense').includes(r.category)) set('m-cat',r.category);
+  set('m-title',r.title); set('m-cp',r.payee); set('m-amt',Math.round(r.amount)); set('m-note',r.note||'');
+  set('m-date',payToday()); document.getElementById('m-docno').textContent=generateDocNo(payToday());
+  // 沒指定類別：觸發記帳既有的類別建議（依名稱／對象比對歷史），避免直接送出清單第一個類別
+  if(!r.category) document.getElementById('m-title')?.dispatchEvent(new Event('input'));
+  const h=document.querySelector('#txMo .mhd h2'); if(h) h.textContent='付款並記帳：'+r.payee;
+}
+async function payAfterRecord(id,recId,date){
+  try{ await sbFetch('rpc/payable_settle','POST',{p_id:id,p_status:'paid',p_record_id:recId,p_paid_date:date}); await payLoad(); payBadge();
+    if(document.getElementById('page-pay')?.classList.contains('active')) renderPay(false); }
+  catch(e){ console.error(e); toast('記帳已新增，但待付款沒有標記成功，請到待付款頁按「已有記帳」',false); }
+}
+
+// ---- 已有記帳：手動挑一筆 ----
+function payOpenLink(id){
+  const r=(_pay.rows||[]).find(x=>x.id===id); if(!r) return; _pay.linkId=id;
+  document.getElementById('pyLinkInfo').textContent=`${r.payee}・${r.title}・${payFmt(r.amount)} 元（預計 ${r.due.replace(/-/g,'/')}）`;
+  document.getElementById('pyLinkQ').value='';
+  payLinkList(); document.getElementById('pyLinkMo').classList.add('open');
+}
+function payLinkList(){
+  const r=(_pay.rows||[]).find(x=>x.id===_pay.linkId); if(!r) return;
+  const q=document.getElementById('pyLinkQ').value.trim().toLowerCase();
+  const linked=new Set((_pay.rows||[]).map(x=>x.record_id).filter(Boolean).map(Number));
+  const c=getRecs('shixin').filter(x=>x.type==='expense'&&x.status!=='rejected'&&x.date&&!linked.has(Number(x.id))&&Math.abs(payDays(r.due,x.date.slice(0,10)))<=60)
+    .filter(x=>!q||[x.title,x.counterparty,x.note,x.category,String(Math.round(x.amount))].some(s=>String(s||'').toLowerCase().includes(q)))
+    .sort((a,b)=>Math.abs(a.amount-r.amount)-Math.abs(b.amount-r.amount)||Math.abs(payDays(r.due,a.date.slice(0,10)))-Math.abs(payDays(r.due,b.date.slice(0,10)))).slice(0,30);
+  document.getElementById('pyLinkList').innerHTML=c.length?c.map(x=>`<div class="pylk" onclick="payLinkPick(${Number(x.id)},'${esc(x.date.slice(0,10))}')">
+    <div><b>${esc(x.title||x.category)}</b> <span class="pymut">${esc(x.counterparty||'')}</span><div class="pymut">${esc(x.date.slice(0,10).replace(/-/g,'/'))}・${esc((x.category||'').replace(/^蒔-/,''))}${x.status==='pending'?'・待核簽':''}</div></div>
+    <div style="white-space:nowrap;${Math.round(x.amount)===Math.round(r.amount)?'color:var(--inc);font-weight:700':''}">${payFmt(x.amount)}</div></div>`).join('')
+    :'<div class="empty">付款日前後 60 天內找不到符合的支出記帳</div>';
+}
+function payLinkPick(recId,date){ const id=_pay.linkId; document.getElementById('pyLinkMo').classList.remove('open'); paySettle(id,'paid',recId,date); }
 
 </script>
 </body>
